@@ -186,6 +186,14 @@ impl PolicyRow {
     }
 }
 
+pub(super) enum Standing {
+    Unchecked,
+    Blocked(String),
+    SelectBlocked(String),
+    Unguarded,
+    Passes,
+}
+
 impl PolicyReport {
     pub fn is_empty(&self) -> bool {
         self.rows.is_empty() && self.new_row.is_none()
@@ -210,36 +218,46 @@ impl PolicyReport {
             .unwrap_or_default();
 
         (0..self.identities.len())
-            .map(|index| self.standing(new_row, index, width))
+            .map(|index| self.line(new_row, index, width))
             .collect::<Vec<_>>()
             .join("\n")
     }
 
-    fn standing(&self, new_row: &NewRow, index: usize, width: usize) -> String {
+    pub(super) fn standing(&self, new_row: &NewRow, index: usize) -> Standing {
         let failed = self
             .rows
             .iter()
             .any(|row| matches!(row.verdicts[index], Verdict::Failed(_)));
 
-        let (text, style) = match (
+        match (
             failed,
             self.rejection(new_row, index, "insert"),
             self.rejection(new_row, index, "select"),
         ) {
-            (true, ..) => (
+            (true, ..) => Standing::Unchecked,
+            (_, Some(error), _) => Standing::Blocked(error),
+            (_, None, Some(error)) => Standing::SelectBlocked(error),
+            _ if !new_row.enabled => Standing::Unguarded,
+            _ => Standing::Passes,
+        }
+    }
+
+    fn line(&self, new_row: &NewRow, index: usize, width: usize) -> String {
+        let (text, style) = match self.standing(new_row, index) {
+            Standing::Unchecked => (
                 "couldn't be checked, a policy failed to evaluate".to_string(),
                 "warning",
             ),
-            (_, Some(error), _) => (format!("blocked: {error}"), "warning"),
-            (_, None, Some(error)) => (
+            Standing::Blocked(error) => (format!("blocked: {error}"), "warning"),
+            Standing::SelectBlocked(error) => (
                 format!("passes, but `.select()` would be blocked: {error}"),
                 "warning",
             ),
-            _ if !new_row.enabled => (
+            Standing::Unguarded => (
                 "passes, row level security is off for the table".to_string(),
                 "success",
             ),
-            _ => ("passes".to_string(), "success"),
+            Standing::Passes => ("passes".to_string(), "success"),
         };
 
         format!(

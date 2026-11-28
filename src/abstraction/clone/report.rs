@@ -1,8 +1,8 @@
-use regex::Regex;
 use serde::Serialize;
 
 use crate::abstraction::CopyItem;
 use crate::errors::NoWay;
+use crate::utils;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OutputFormat {
@@ -48,10 +48,8 @@ pub struct Failure {
 
 impl Report {
     pub fn failed(error: anyhow::Error) -> Self {
-        let styles = Regex::new(r"\x1b\[[0-9;]*m").no_way_because("the regex is 'static");
-
         Self {
-            error: Some(styles.replace_all(&format!("{error:#}"), "").to_string()),
+            error: Some(utils::plain_message(&error)),
             ..Self::default()
         }
     }

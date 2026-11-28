@@ -19,6 +19,12 @@ impl CliSubcommand for Grants {
             );
         }
 
+        if self.json {
+            println!("{}", matrix.to_json());
+
+            return Ok(());
+        }
+
         println!("{matrix}\n");
 
         if matrix.auto_granting && !is_remote {

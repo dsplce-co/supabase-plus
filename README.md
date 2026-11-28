@@ -185,6 +185,8 @@ It prints a matrix of `anon`, `authenticated` and `service_role` against your ta
 
 To check production instead of the local database add `--linked` (the project from `supabase link`, with the password in `SUPABASE_DB_PASSWORD`) or `--db-url`. That's the place where the gaps actually show, `--fix` still only writes a migration file, which you deploy with `supabase db push`.
 
+For scripts and agents `--json` prints the same matrix as JSON, with what `--fix` would grant under `missing` of each object (an error is still a message with a non-zero exit code).
+
 By default your local Supabase still grants new objects to these roles by itself, so it won't show what production is going to miss. Set `auto_expose_new_tables = false` under `[api]` in `supabase/config.toml` and run `supabase db reset` to make it behave the same, `sbp grants` warns you about it.
 
 To get the missing ones as a migration run:
@@ -242,7 +244,9 @@ The insert policies are judged on that row for `anon`, any signed in user and ja
 
 ![](./assets/policy-insert-demo.gif)
 
-Add `--linked` or `--db-url` to evaluate against production. It's the one thing that makes `sbp` open a temporary view in a remote session (gone with the transaction), so it asks for your confirmation first. With `--rows` it opens no view, but prints real rows of the production table, which the confirmation says. With `--insert` it opens none either and prints nothing from the table, it only judges the row you gave.
+Add `--linked` or `--db-url` to evaluate against production. It's the one thing that makes `sbp` open a temporary view in a remote session (gone with the transaction), so it asks for your confirmation first. With `--rows` it opens no view, but prints real rows of the production table, which the confirmation says. With `--insert` it opens none either and prints nothing from the table, it only judges the row you gave. Without a terminal pass `--confirm-prod` to confirm it up front.
+
+`--json` prints any of the modes as JSON instead of the table: a verdict per policy and user, for `--insert` also a `standings` entry per user with the error Postgres would return, for `--rows` the rows as objects (an error is still a message with a non-zero exit code).
 
 ![](./assets/policy-demo.gif)
 
@@ -261,7 +265,7 @@ This command will:
 - Restore the dump in a disposable `supabase/postgres` container and compare it with the manifest: the row counts of those tables and the sizes of the files on disk against the restored `storage.objects`, shown as a table
 - Remove the container, nothing of your local project is touched
 
-`pg_dump` runs in a container of the same Postgres version as production, taken from the project linked with `supabase link`, so all you need is Docker (the `docker` command). Add `--no-verify` to skip the restore. Connecting to production works as in `sbp clone` (`--linked`, or `--db-url` with `--project-url` and `--service-role-key` for files), and so does `--confirm-prod`.
+`pg_dump` runs in a container of the same Postgres version as production, taken from the project linked with `supabase link`, so all you need is Docker (the `docker` command). Add `--no-verify` to skip the restore. Connecting to production works as in `sbp clone` (`--linked`, or `--db-url` with `--project-url` and `--service-role-key` for files), and so does `--confirm-prod`. `--json` prints the result as JSON (with `ok`, `error` and the checks of the restore) and exits with a non-zero code on failure.
 
 The backup is **not masked**, so a directory inside a git repository has to be ignored by it, and it has to be empty. `roles.sql` lists all roles including the ones Supabase reserves, drop those before running it on a project. The trial restore leaves out owners and grants, as the roles of the Supabase services don't exist in the disposable database, they're kept in the dump. Files are checked against the data, not through the Storage API.
 

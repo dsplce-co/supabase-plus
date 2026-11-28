@@ -2,6 +2,7 @@ use std::fmt::{self, Display};
 
 use anyhow::Context;
 use cli_table::Cell;
+use serde_json::json;
 use supercli::output::styling::apply_style;
 use tokio_postgres::{Client, Row};
 
@@ -264,6 +265,39 @@ impl AccessMatrix {
 
     pub fn fixable(&self) -> impl Iterator<Item = &AccessRow> {
         self.gaps().filter(|row| row.guarded)
+    }
+
+    pub fn to_json(&self) -> String {
+        let objects: Vec<_> = self
+            .rows
+            .iter()
+            .map(|row| {
+                let privileges: serde_json::Map<_, _> = Self::ROLES
+                    .iter()
+                    .zip(&row.held)
+                    .map(|(role, held)| (role.to_string(), json!(held)))
+                    .collect();
+
+                let missing: Vec<_> = row
+                    .missing()
+                    .map(|(role, privileges)| json!({ "role": role, "privileges": privileges }))
+                    .collect();
+
+                json!({
+                    "kind": row.kind.to_string(),
+                    "name": row.name,
+                    "note": row.note,
+                    "guarded": row.guarded,
+                    "privileges": privileges,
+                    "missing": missing,
+                })
+            })
+            .collect();
+
+        format!(
+            "{:#}",
+            json!({ "auto_granting": self.auto_granting, "objects": objects })
+        )
     }
 
     pub fn left_out(&self) -> impl Iterator<Item = &AccessRow> {

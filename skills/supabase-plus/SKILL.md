@@ -30,6 +30,7 @@ Prints which of `anon`, `authenticated` and `service_role` can touch each table,
 - Its warning suggests `supabase db reset`, which recreates the local database from migrations and erases local data. Leave that to the user.
 - `--fix` writes a migration with the missing grants and never applies it to production; deploying is `supabase db push`, which the user runs.
 - `--fix` on the local database asks "run immediately?", so ask the user to run that one in their terminal. `--fix --linked` only writes the file.
+- `--json` prints `{auto_granting, objects:[{kind, name, note, guarded, privileges, missing}]}`, `missing` is what `--fix` would grant. Prefer it to reading the table.
 - Objects it lists as skipped (no RLS, `security definer`, views running as owner) need a human decision: open them only after the user confirms that exposing them is intended.
 
 ## `sbp policy`
@@ -40,7 +41,8 @@ Evaluates each RLS policy as `anon` and as a signed-in user; `--as <id or email>
 - Each policy is evaluated on its own, so the result is that policy's contribution, not the table's final behaviour.
 - `--table <name> --as <id or email> --rows` shows the table's final behaviour instead: exactly the rows that user gets with all policies combined (`6 of 12 rows`), sorted by the primary key. Without `--as` it shows `anon` and any signed-in user. Use `--limit <n>` on big tables. Use it to confirm that a user sees what they should.
 - `--table <name> --insert '<json>'` (add `--as <id or email>`) answers `new row violates row-level security policy` errors: whether that row passes the insert policies, and the `select` ones that `.insert().select()` needs, with the error Postgres would return. Columns left out get their defaults; triggers and generated columns aren't applied (it warns), `NOT NULL`, unique and foreign keys aren't judged.
-- `--linked` / `--db-url` needs the user's confirmation in a terminal and can't run from an agent shell: ask the user to run it and paste the output. With `--rows` the output is real production data.
+- `--json` prints the result as JSON, prefer it to reading the table: `policies[].verdicts[]` (`result`: `rows` with `passing`/`total`, `allows`, `denies`, `by_row`, `no_grant`, `not_applicable`, `error`), with `--insert` also `standings[]` (`status`: `passes`, `blocked`, `select_blocked`, `passes_rls_off`, `unchecked`, plus the Postgres `error`) and `computed`, with `--rows` `identities[]` with `count` and `rows`. A failure is a message with a non-zero exit code, not JSON.
+- `--linked` / `--db-url` asks the user to confirm in a terminal. Without one it fails unless `--confirm-prod` is passed, which only the user may decide to do. With `--rows` the output is real production data.
 
 ## `sbp clone`
 
@@ -56,6 +58,6 @@ Copies chosen tables, auth users and storage files from production to the local 
 
 `sbp backup --out <dir> --linked --confirm-prod` dumps the database, roles and storage files, then restores the dump in a throwaway container and compares it with `manifest.json`.
 
-- Needs Docker. `--no-verify` skips the restore.
+- Needs Docker. `--no-verify` skips the restore. `--json` prints `{ok, error, dir, files, verification}` and exits with 1 when `ok` is false.
 - The backup is not masked. Choose a `--out` directory outside any git repository, or one that git ignores, and tell the user where the data ended up.
 - Report the verification table to the user as it is: mismatching row counts or file sizes are the finding.
