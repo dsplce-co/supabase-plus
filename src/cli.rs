@@ -122,6 +122,10 @@ pub enum Commands {
         #[arg(long)]
         fix: bool,
 
+        /// Print the matrix as JSON to stdout
+        #[arg(long, conflicts_with = "fix")]
+        json: bool,
+
         /// Read from the project linked with `supabase link`, the database password is taken
         /// from `SUPABASE_DB_PASSWORD`
         #[arg(long, conflicts_with = "db_url")]
@@ -171,6 +175,14 @@ pub enum Commands {
         )]
         insert: Option<String>,
 
+        /// Print the result as JSON to stdout
+        #[arg(long)]
+        json: bool,
+
+        /// Acknowledge that a remote database is evaluated, required without a terminal
+        #[arg(long)]
+        confirm_prod: bool,
+
         /// Read from the project linked with `supabase link`, the database password is taken
         /// from `SUPABASE_DB_PASSWORD`
         #[arg(long, conflicts_with = "db_url")]
@@ -197,6 +209,10 @@ pub enum Commands {
         /// Acknowledge that the data comes from production, required without a terminal
         #[arg(long)]
         confirm_prod: bool,
+
+        /// Print the result as JSON to stdout
+        #[arg(long)]
+        json: bool,
 
         /// Read from the project linked with `supabase link`, the database password is taken
         /// from `SUPABASE_DB_PASSWORD`

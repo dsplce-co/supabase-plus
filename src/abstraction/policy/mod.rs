@@ -157,7 +157,6 @@ impl Identity {
         &self,
         client: &mut Client,
         table: &str,
-        columns: &[String],
         order: &str,
         limit: Option<i64>,
     ) -> Result<Visible, tokio_postgres::Error> {
@@ -180,16 +179,7 @@ impl Identity {
             .await?
             .iter()
             .map(|row| {
-                let object: serde_json::Value =
-                    serde_json::from_str(row.get(0)).no_way_because("Postgres returns valid JSON");
-
-                columns
-                    .iter()
-                    .map(|column| match &object[column] {
-                        serde_json::Value::String(text) => text.clone(),
-                        value => value.to_string(),
-                    })
-                    .collect()
+                serde_json::from_str(row.get(0)).no_way_because("Postgres returns valid JSON")
             })
             .collect();
 
@@ -507,7 +497,7 @@ struct Sight {
 
 struct Visible {
     count: i64,
-    rows: Vec<Vec<String>>,
+    rows: Vec<serde_json::Value>,
 }
 
 pub struct RowsReport {
@@ -576,7 +566,7 @@ impl RowsReport {
 
         for identity in &identities {
             let rows = identity
-                .see(client, &name, &columns, &order, limit)
+                .see(client, &name, &order, limit)
                 .await
                 .map_err(|error| utils::database_message(&error));
 
@@ -635,10 +625,15 @@ impl Display for RowsReport {
                     .map(|column| apply_style(column, "muted").cell())
                     .collect();
 
-                let rows = visible
-                    .rows
-                    .iter()
-                    .map(|row| row.iter().map(|value| value.as_str().cell()).collect());
+                let rows = visible.rows.iter().map(|object| {
+                    self.columns
+                        .iter()
+                        .map(|column| match &object[column] {
+                            serde_json::Value::String(text) => text.clone().cell(),
+                            value => value.to_string().cell(),
+                        })
+                        .collect()
+                });
 
                 format!("{heading}\n{}", utils::table(header, rows))
             }
@@ -650,3 +645,5 @@ impl Display for RowsReport {
 
 pub mod insert;
 pub use insert::*;
+
+mod json;

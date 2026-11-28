@@ -4,6 +4,7 @@ use std::path::Path;
 
 use anyhow::Context;
 use cli_table::Cell;
+use serde_json::json;
 use supercli::output::styling::apply_style;
 
 use crate::abstraction::{Archive, Disposable, FileEntry, ObjectRef, PostgresImage, TableCount};
@@ -126,6 +127,28 @@ impl Verification {
             checks,
             mismatched,
             restore_errors,
+        })
+    }
+
+    pub fn json(&self) -> serde_json::Value {
+        let checks: Vec<_> = self
+            .checks
+            .iter()
+            .map(|check| {
+                json!({
+                    "what": check.what,
+                    "backed_up": check.expected,
+                    "restored": check.restored,
+                    "ok": check.passes(),
+                })
+            })
+            .collect();
+
+        json!({
+            "ok": self.ok(),
+            "checks": checks,
+            "mismatched_files": self.mismatched,
+            "restore_errors": self.restore_errors,
         })
     }
 

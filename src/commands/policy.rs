@@ -15,10 +15,11 @@ impl CliSubcommand for Policy {
         let is_remote = remote.is_some();
         let mut client = project.database(remote).await?;
 
-        if is_remote {
+        if is_remote && !self.confirm_prod {
             if !std::io::stdin().is_terminal() {
                 crate::styled_bail!(
-                    "Evaluating policies on a remote database needs your confirmation, run it in a terminal"
+                    "Evaluating policies on a remote database needs your confirmation, run it in a terminal or pass `{}`",
+                    ("--confirm-prod", "command")
                 );
             }
 
@@ -64,7 +65,11 @@ impl CliSubcommand for Policy {
             let report =
                 RowsReport::load(&mut client, &self.schema, table, self.limit, identities).await?;
 
-            println!("{report}");
+            if self.json {
+                println!("{}", report.to_json());
+            } else {
+                println!("{report}");
+            }
 
             return Ok(());
         }
@@ -86,6 +91,12 @@ impl CliSubcommand for Policy {
                 "Couldn't find any policies in `{}` schema matching the given filters",
                 (&self.schema, "id")
             );
+        }
+
+        if self.json {
+            println!("{}", report.to_json());
+
+            return Ok(());
         }
 
         println!("{report}");

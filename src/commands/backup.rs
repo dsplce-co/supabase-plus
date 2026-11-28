@@ -8,70 +8,121 @@ use crate::abstraction::{
 use crate::patched::throbberous::Throbber;
 
 use anyhow::Context;
+use serde_json::json;
 
 #[async_trait]
 impl CliSubcommand for Backup {
     async fn run(self: Box<Self>) -> anyhow::Result<()> {
-        let project = SupabaseProject::discover()?;
-        let image = PostgresImage::resolve(&project)?;
-        let mut archive = Archive::create(&self.out, &image)?;
+        let mut backed_up = None;
+        let mut verified = None;
 
-        let production = RemoteConnection::from_source(self.source(&project)?).await?;
+        let outcome = async {
+            let project = SupabaseProject::discover()?;
+            let image = PostgresImage::resolve(&project)?;
+            let mut archive = Archive::create(&self.out, &image)?;
 
-        self.confirm(&project)?;
+            let production = RemoteConnection::from_source(self.source(&project)?).await?;
 
-        let throbber = Throbber::new();
-        throbber.set_message(" backing up production…").await;
-        throbber.start().await;
+            self.confirm(&project)?;
 
-        let report = archive.take(&production, &image, Some(&throbber)).await;
+            let throbber = (!self.json).then(Throbber::new);
 
-        match &report {
-            Ok(report) if report.ok => throbber.stop_success(" backed up").await,
-            _ => throbber.stop_err(" backup failed").await,
+            if let Some(throbber) = &throbber {
+                throbber.set_message(" backing up production…").await;
+                throbber.start().await;
+            }
+
+            let report = archive.take(&production, &image, throbber.as_ref()).await;
+
+            if let Some(throbber) = &throbber {
+                match &report {
+                    Ok(report) if report.ok => throbber.stop_success(" backed up").await,
+                    _ => throbber.stop_err(" backup failed").await,
+                }
+            }
+
+            let report = backed_up.insert(report?);
+
+            if !self.json {
+                print_summary(report);
+            }
+
+            if let Some(error) = &report.error {
+                anyhow::bail!(error.clone());
+            }
+
+            if !self.json {
+                supercli::styled!(
+                    "{} Backup written to `{}`",
+                    ("✔", "success_symbol"),
+                    (archive.dir.to_string_lossy(), "file_path")
+                );
+            }
+
+            if self.no_verify {
+                return Ok(());
+            }
+
+            let throbber = (!self.json).then(Throbber::new);
+
+            if let Some(throbber) = &throbber {
+                throbber.start().await;
+            }
+
+            let verification = Verification::run(&archive, &image, throbber.as_ref()).await;
+
+            if let Some(throbber) = &throbber {
+                match &verification {
+                    Ok(verification) if verification.ok() => {
+                        throbber.stop_success(" restored the backup").await
+                    }
+                    _ => throbber.stop_err(" restoring the backup failed").await,
+                }
+            }
+
+            let verification = verified.insert(verification?);
+
+            if !self.json {
+                println!("{verification}");
+            }
+
+            if !verification.ok() {
+                crate::styled_bail!("The restored backup doesn't match what was backed up");
+            }
+
+            if !self.json {
+                supercli::success!(" The backup restores correctly!");
+            }
+
+            Ok(())
         }
+        .await;
 
-        let report = report?;
+        if self.json {
+            let error = outcome.as_ref().err().map(plain_message);
 
-        print_summary(&report);
+            println!(
+                "{:#}",
+                json!({
+                    "ok": error.is_none(),
+                    "error": error,
+                    "dir": self.out,
+                    "files": backed_up.as_ref().map(|report| json!({
+                        "storage": report.storage,
+                        "discrepancies": report.discrepancies,
+                    })),
+                    "verification": verified.as_ref().map(Verification::json),
+                })
+            );
 
-        if let Some(error) = report.error {
-            anyhow::bail!(error);
-        }
+            if error.is_some() {
+                exit(1);
+            }
 
-        supercli::styled!(
-            "{} Backup written to `{}`",
-            ("✔", "success_symbol"),
-            (archive.dir.to_string_lossy(), "file_path")
-        );
-
-        if self.no_verify {
             return Ok(());
         }
 
-        let throbber = Throbber::new();
-        throbber.start().await;
-
-        let verification = Verification::run(&archive, &image, Some(&throbber)).await;
-
-        match &verification {
-            Ok(verification) if verification.ok() => {
-                throbber.stop_success(" restored the backup").await
-            }
-            _ => throbber.stop_err(" restoring the backup failed").await,
-        }
-
-        let verification = verification?;
-
-        println!("{verification}");
-
-        if !verification.ok() {
-            crate::styled_bail!("The restored backup doesn't match what was backed up");
-        }
-
-        supercli::success!(" The backup restores correctly!");
-
-        Ok(())
+        outcome
     }
 }
 

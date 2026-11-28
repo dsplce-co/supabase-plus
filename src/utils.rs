@@ -3,6 +3,8 @@ use cli_table::{
     format::{Border, HorizontalLine, Separator, VerticalLine},
 };
 
+use regex::Regex;
+
 use crate::errors::NoWay;
 
 #[macro_export]
@@ -71,6 +73,12 @@ pub fn table(header: Vec<CellStruct>, rows: impl IntoIterator<Item = Vec<CellStr
         .display()
         .no_way_because("the table is rendered in memory")
         .to_string()
+}
+
+pub fn plain_message(error: &anyhow::Error) -> String {
+    let styles = Regex::new(r"\x1b\[[0-9;]*m").no_way_because("the regex is 'static");
+
+    styles.replace_all(&format!("{error:#}"), "").to_string()
 }
 
 pub fn database_message(error: &tokio_postgres::Error) -> String {
