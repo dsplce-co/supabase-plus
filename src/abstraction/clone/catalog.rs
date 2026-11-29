@@ -1,11 +1,11 @@
 use std::collections::BTreeMap;
 
 use anyhow::Context;
+use cant_happen::CantHappen;
 use regex::Regex;
 use tokio_postgres::Client;
 
 use crate::abstraction::{RESERVED_SCHEMAS, TableRef};
-use crate::errors::NoWay;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Column {
@@ -190,7 +190,7 @@ impl<'a> Catalog<'a> {
             .await
             .context("Couldn't estimate the size of a query")?;
 
-        let pattern = Regex::new(r"rows=(\d+) width=(\d+)").no_way_because("the regex is 'static");
+        let pattern = Regex::new(r"rows=(\d+) width=(\d+)").cant_happen("the regex is 'static");
 
         for row in rows {
             let line: String = row.get(0);

@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use anyhow::Context;
+use cant_happen::CantHappen;
 use rustls::{
     DigitallySignedStruct, SignatureScheme,
     client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier},
@@ -9,8 +10,6 @@ use rustls::{
 };
 use tokio_postgres::{Client, NoTls, config::Host, config::SslMode};
 use tokio_postgres_rustls::MakeRustlsConnect;
-
-use crate::errors::NoWay;
 
 const LOCAL_PORTS: &[u16] = &[54322, 54320];
 
@@ -105,7 +104,7 @@ impl DatabaseUrl {
 
         let tls = rustls::ClientConfig::builder_with_provider(provider.clone())
             .with_safe_default_protocol_versions()
-            .no_way_because("the ring provider supports the default protocol versions")
+            .cant_happen("the ring provider supports the default protocol versions")
             .dangerous()
             .with_custom_certificate_verifier(Arc::new(EncryptOnly(provider)))
             .with_no_client_auth();

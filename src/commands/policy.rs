@@ -3,8 +3,8 @@ use std::io::IsTerminal;
 use super::prelude::*;
 use crate::abstraction::{Identity, PolicyReport, RemoteSource, RowsReport, SupabaseProject};
 
-use crate::errors::NoWay;
 use anyhow::Context;
+use cant_happen::CantHappen;
 
 #[async_trait]
 impl CliSubcommand for Policy {
@@ -55,7 +55,7 @@ impl CliSubcommand for Policy {
             let table = self
                 .table
                 .as_deref()
-                .no_way_because("clap requires `--table` with `--rows`");
+                .cant_happen("clap requires `--table` with `--rows`");
 
             let identities = match self.user.as_deref() {
                 Some(user) => vec![Identity::user(&client, user).await?],

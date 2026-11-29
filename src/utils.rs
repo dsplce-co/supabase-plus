@@ -1,11 +1,10 @@
+use cant_happen::CantHappen;
 use cli_table::{
     CellStruct, ColorChoice, Table,
     format::{Border, HorizontalLine, Separator, VerticalLine},
 };
 
 use regex::Regex;
-
-use crate::errors::NoWay;
 
 #[macro_export]
 macro_rules! use_promptuity {
@@ -71,12 +70,12 @@ pub fn table(header: Vec<CellStruct>, rows: impl IntoIterator<Item = Vec<CellStr
         .separator(separator)
         .color_choice(ColorChoice::Never)
         .display()
-        .no_way_because("the table is rendered in memory")
+        .cant_happen("the table is rendered in memory")
         .to_string()
 }
 
 pub fn plain_message(error: &anyhow::Error) -> String {
-    let styles = Regex::new(r"\x1b\[[0-9;]*m").no_way_because("the regex is 'static");
+    let styles = Regex::new(r"\x1b\[[0-9;]*m").cant_happen("the regex is 'static");
 
     styles.replace_all(&format!("{error:#}"), "").to_string()
 }

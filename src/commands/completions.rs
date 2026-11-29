@@ -1,10 +1,9 @@
 use std::fs::File;
 
-use crate::errors::NoWay;
-
 use super::prelude::*;
 
 use anyhow::Context;
+use cant_happen::CantHappen;
 use clap::{CommandFactory, ValueEnum};
 use duct::cmd;
 
@@ -14,7 +13,7 @@ impl CliSubcommand for Completions {
         let shell_name = self
             .shell
             .to_possible_value()
-            .no_way_because("already deserialized by clap")
+            .cant_happen("already deserialized by clap")
             .get_name()
             .to_string();
 

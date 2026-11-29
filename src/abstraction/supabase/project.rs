@@ -2,7 +2,6 @@ use crate::abstraction::{
     LocalEnvironment, Migration, MigrationStatus, NO_DOCKER, RemoteConnection, RemoteSource,
     SupabaseRuntime, containers,
 };
-use crate::errors::NoWay;
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -11,6 +10,7 @@ use std::{fs::File, io::Write};
 use anyhow::Context;
 use bollard::query_parameters::KillContainerOptions;
 use bollard::{Docker, models::ContainerSummary};
+use cant_happen::CantHappen;
 use chrono::Utc;
 use regex::Regex;
 use tokio_postgres::Client;
@@ -57,7 +57,7 @@ impl SupabaseProject {
         let config_path = root.join("supabase/config.toml");
 
         let config = std::fs::read_to_string(config_path)
-            .no_way_because("The config file has been found earlier");
+            .cant_happen("The config file has been found earlier");
 
         let project_id = config
             .lines()
@@ -124,7 +124,7 @@ impl SupabaseProject {
         let path = self
             .root
             .clone()
-            .no_way_because("root should be provided for root dependent commands")
+            .cant_happen("root should be provided for root dependent commands")
             .join("supabase/migrations");
 
         path
@@ -209,7 +209,7 @@ impl SupabaseProject {
         tokio::select! {
             output = self.runtime().command_silent(&command) => {
                 let Ok(output) = output else {
-                    return Err(DbDiffError::Os(output.err().no_way_because("at this point it's known it is error")))
+                    return Err(DbDiffError::Os(output.err().cant_happen("at this point it's known it is error")))
                 };
 
                 if output.status.success() {
@@ -279,7 +279,7 @@ impl SupabaseProject {
     pub fn root(&self) -> &Path {
         self.root
             .as_deref()
-            .no_way_because("root should be provided for root dependent commands")
+            .cant_happen("root should be provided for root dependent commands")
     }
 
     pub(crate) fn config(&self) -> anyhow::Result<crate::config::Config> {
@@ -325,7 +325,7 @@ impl SupabaseProject {
                 })?
                 .to_string();
 
-            let regex = Regex::new(r"^\d{14}_").no_way_because("the regex is 'static");
+            let regex = Regex::new(r"^\d{14}_").cant_happen("the regex is 'static");
             let is_migration = regex.is_match(&name);
 
             if !is_migration {
@@ -335,9 +335,9 @@ impl SupabaseProject {
             let timecode = name
                 .splitn(2, '_')
                 .next()
-                .no_way_because("the regex already validated `_` presence")
+                .cant_happen("the regex already validated `_` presence")
                 .parse::<u64>()
-                .no_way_because("the regex already validated timecode format");
+                .cant_happen("the regex already validated timecode format");
 
             migrations_from_files.push(timecode);
         }
@@ -352,9 +352,8 @@ impl SupabaseProject {
         let run = self.runtime().command_silent(&cmd).await?;
 
         if !run.status.success() {
-            Err::<(), _>(String::from_utf8_lossy(&run.stderr)).no_way_because(
-                "the command's valid and generic, also checked if Supabase's running",
-            );
+            Err::<(), _>(String::from_utf8_lossy(&run.stderr))
+                .cant_happen("the command's valid and generic, also checked if Supabase's running");
         }
 
         let output = run.stdout;
@@ -414,7 +413,7 @@ impl TryInto<SupabaseProject> for ContainerSummary {
 
     fn try_into(self) -> Result<SupabaseProject, Self::Error> {
         for name in self.names.unwrap_or_default() {
-            let re = Regex::new(r"^/supabase(_[^_]+)*_").no_way_because("the regex is 'static");
+            let re = Regex::new(r"^/supabase(_[^_]+)*_").cant_happen("the regex is 'static");
             let slug = re.replace(&name, "").to_string();
 
             if slug.is_empty() {
