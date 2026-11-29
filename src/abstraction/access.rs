@@ -1,12 +1,13 @@
 use std::fmt::{self, Display};
 
 use anyhow::Context;
+use cant_happen::CantHappen;
 use cli_table::Cell;
 use serde_json::json;
 use supercli::output::styling::apply_style;
 use tokio_postgres::{Client, Row};
 
-use crate::{errors::NoWay, utils};
+use crate::utils;
 
 const TABLES: &str = r#"
 select
@@ -205,7 +206,7 @@ impl From<Row> for AccessRow {
     fn from(row: Row) -> Self {
         Self {
             kind: ObjectKind::parse(row.get("kind"))
-                .no_way_because("the query selects only known kinds"),
+                .cant_happen("the query selects only known kinds"),
             name: row.get("name"),
             note: row.get("note"),
             guarded: row.get("guarded"),

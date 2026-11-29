@@ -1,10 +1,10 @@
 use crate::abstraction::DbDiffError;
-use crate::errors::NoWay;
 use crate::{abstraction::SupabaseProject, commands::db::Commit};
 
 use crate::commands::prelude::*;
 use crate::patched::throbberous::Throbber;
 use anyhow::Context;
+use cant_happen::CantHappen;
 use heck::ToKebabCase;
 use std::process::exit;
 use tokio::sync::oneshot;
@@ -22,7 +22,7 @@ impl CliSubcommand for Commit {
 
             async move {
                 let output = project.db_diff(&schema).await;
-                tx.send(output).no_way_because("`oneshot` just created");
+                tx.send(output).cant_happen("`oneshot` just created");
             }
         });
 
@@ -74,7 +74,7 @@ impl CliSubcommand for Commit {
             let error = output
                 .as_ref()
                 .err()
-                .no_way_because("at this point it's known it is error");
+                .cant_happen("at this point it's known it is error");
 
             if let DbDiffError::Terminated = error {
                 throbber.stop_err(" terminated").await;

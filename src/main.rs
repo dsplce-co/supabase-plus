@@ -11,7 +11,6 @@ pub(crate) mod abstraction;
 mod cli;
 mod commands;
 mod config;
-mod errors;
 mod patched;
 mod sys;
 
@@ -20,6 +19,7 @@ use clap::Parser;
 
 #[tokio::main]
 async fn main() {
+    cant_happen::set_repository_new_issue_url("https://github.com/dsplce-co/supabase-plus");
     sys::run_before_hook();
 
     if let Err(err) = Cli::parse().command.to_object().run().await {

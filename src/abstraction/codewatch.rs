@@ -1,4 +1,5 @@
 use anyhow::Context;
+use cant_happen::CantHappen;
 use derive_setters::Setters;
 use futures_channel::mpsc::{Receiver, Sender, channel};
 use futures_util::{SinkExt, StreamExt, pin_mut};
@@ -8,8 +9,6 @@ use tokio::time::sleep;
 use watchexec::Watchexec;
 use watchexec_events::Tag;
 use watchexec_signals::Signal;
-
-use crate::errors::NoWay;
 
 #[derive(Setters, Default)]
 #[setters(strip_option)]
@@ -45,7 +44,7 @@ impl<T: Send + Sync + 'static + Eq + std::hash::Hash> CodeWatch<T> {
             let dedup_queuer = self
                 .dedup
                 .as_ref()
-                .no_way_because("the dedup value has been just set")
+                .cant_happen("the dedup value has been just set")
                 .0
                 .clone();
 
@@ -88,7 +87,7 @@ impl<T: Send + Sync + 'static + Eq + std::hash::Hash> CodeWatch<T> {
                                 dedup_queuer
                                     .send(path)
                                     .await
-                                    .no_way_because("the receiver should still be alive by design");
+                                    .cant_happen("the receiver should still be alive by design");
                             });
                         }
                     }
@@ -114,12 +113,12 @@ impl<T: Send + Sync + 'static + Eq + std::hash::Hash> CodeWatch<T> {
             let ctor: WatcherCtor<T> = Arc::clone(
                 &self
                     .ctor
-                    .no_way_because("the codebase should have run `build` method first"),
+                    .cant_happen("the codebase should have run `build` method first"),
             );
 
             let mut dedup_queue = self
                 .dedup
-                .no_way_because("the codebase should have run `build` method first")
+                .cant_happen("the codebase should have run `build` method first")
                 .1;
 
             async move {
@@ -160,7 +159,7 @@ impl<T: Send + Sync + 'static + Eq + std::hash::Hash> CodeWatch<T> {
                             queuer
                                 .send(item)
                                 .await
-                                .no_way_because("the receiver should still be alive by design");
+                                .cant_happen("the receiver should still be alive by design");
                         }
                     }
                 }
@@ -168,7 +167,7 @@ impl<T: Send + Sync + 'static + Eq + std::hash::Hash> CodeWatch<T> {
         });
 
         self.watcher
-            .no_way_because("the codebase should have run `build` method first")
+            .cant_happen("the codebase should have run `build` method first")
             .main()
     }
 }

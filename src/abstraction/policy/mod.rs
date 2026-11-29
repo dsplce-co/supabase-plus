@@ -1,12 +1,13 @@
 use std::fmt::{self, Display};
 
 use anyhow::Context;
+use cant_happen::CantHappen;
 use cli_table::Cell;
 use serde_json::json;
 use supercli::output::styling::apply_style;
 use tokio_postgres::{Client, Row, Transaction};
 
-use crate::{errors::NoWay, utils};
+use crate::utils;
 
 const POLICIES: &str = r#"
 select
@@ -179,7 +180,7 @@ impl Identity {
             .await?
             .iter()
             .map(|row| {
-                serde_json::from_str(row.get(0)).no_way_because("Postgres returns valid JSON")
+                serde_json::from_str(row.get(0)).cant_happen("Postgres returns valid JSON")
             })
             .collect();
 

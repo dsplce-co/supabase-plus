@@ -1,12 +1,10 @@
 use std::{path::PathBuf, sync::Arc};
 
 use super::prelude::*;
-use crate::{
-    abstraction::{CodeWatch, SupabaseProject},
-    errors::NoWay,
-};
+use crate::abstraction::{CodeWatch, SupabaseProject};
 
 use anyhow::Context;
+use cant_happen::CantHappen;
 use futures_channel::mpsc::Sender;
 use futures_util::{StreamExt, sink::SinkExt};
 use tokio::{fs::File, io::AsyncReadExt};
@@ -128,14 +126,14 @@ impl CliSubcommand for Watch {
                 queuer
                     .send(ExecuteEvent::immediate(path))
                     .await
-                    .no_way_because("the receiver should still be alive by design");
+                    .cant_happen("the receiver should still be alive by design");
             }
         }
 
         codewatch
             .run()
             .await
-            .no_way_because("all the errors inside of tasks should be handled")
+            .cant_happen("all the errors inside of tasks should be handled")
             .context("the file watcher has failed")?;
 
         Ok(())

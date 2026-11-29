@@ -1,7 +1,7 @@
+use cant_happen::CantHappen;
 use serde::Serialize;
 
 use crate::abstraction::CopyItem;
-use crate::errors::NoWay;
 use crate::utils;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,6 +75,6 @@ impl Report {
     }
 
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).no_way_because("the report consists of plain values")
+        serde_json::to_string_pretty(self).cant_happen("the report consists of plain values")
     }
 }
